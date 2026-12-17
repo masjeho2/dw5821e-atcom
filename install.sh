@@ -17,10 +17,39 @@ command -v apt-get >/dev/null || die "Hanya untuk Debian/Ubuntu/Pop!_OS"
 [ -f "$APP_DIR/server.js" ] || die "server.js tidak ada di $APP_DIR"
 
 say "Memasang paket sistem"
+# libmbim-proxy ikut terpasang sebagai dependensi modemmanager;
+# libcriterion-dev tidak dipakai karena build test lpac dimatikan di bawah.
 apt-get update
 DEBIAN_FRONTEND=noninteractive apt-get install -y build-essential git curl ca-certificates \
   python3-venv pkg-config modemmanager libmbim-glib-dev libmbim-utils \
-  libcurl4-openssl-dev libpcsclite-dev libcriterion-dev
+  libcurl4-openssl-dev libpcsclite-dev
+
+say "Memeriksa versi libmbim"
+# lpac butuh mbim-glib >= 1.26.0 (Ubuntu 20.04 hanya punya 1.24).
+MBIM_VER="$(pkg-config --modversion mbim-glib 2>/dev/null || true)"
+[ -n "$MBIM_VER" ] || die "Header mbim-glib tidak ditemukan. Pastikan libmbim-glib-dev terpasang."
+if [ "$(printf '%s\n1.26.0\n' "$MBIM_VER" | sort -V | head -n1)" != "1.26.0" ]; then
+  die "libmbim $MBIM_VER terlalu lama (butuh >= 1.26). Pakai distro yang lebih baru atau tambah repo libmbim yang lebih baru."
+fi
+echo "libmbim $MBIM_VER OK"
+
+say "Memeriksa driver kernel modem"
+# Modul serial-multiport untuk port AT (/dev/ttyUSB*) dan MBIM untuk eSIM (/dev/cdc-wdm0).
+for m in option usb_wwan cdc_mbim cdc_wdm; do
+  modprobe "$m" 2>/dev/null || true
+done
+MODEM_USB_ID="${MODEM_USB_ID:-413c:81d7}"   # Dell DW5821e Snapdragon X20 LTE
+USB_VID="${MODEM_USB_ID%%:*}"
+USB_PID="${MODEM_USB_ID##*:}"
+if modinfo option 2>/dev/null | grep -qi "usb:v${USB_VID}p${USB_PID}d"; then
+  echo "driver option sudah mengenal $MODEM_USB_ID"
+else
+  warn "driver option di kernel ini tidak punya ID $MODEM_USB_ID."
+  warn "Modem ini tidak akan membuat /dev/ttyUSB* sehingga AT command tidak bisa jalan."
+  warn "Perbaiki manual (kernel mainline terbaru sudah berisi ID ini), lalu jalankan ulang:"
+  warn "  echo '$USB_VID $USB_PID' > /sys/bus/usb-serial/drivers/option1/new_id"
+  warn "  # untuk permanen, tambahkan udev rule yang menulis new_id di atas saat modem dicolok"
+fi
 
 say "Memeriksa Node.js (minimal 18)"
 node_ok() { command -v node >/dev/null && [ "$(node -p 'process.versions.node.split(".")[0]')" -ge 18 ]; }
@@ -45,10 +74,12 @@ if [ -x "$LPAC_DIR/build/src/lpac" ] && LPAC_APDU=stdio "$LPAC_DIR/build/src/lpa
   echo "lpac dengan MBIM sudah ada, dilewati"
 else
   [ -d "$LPAC_DIR/.git" ] || git clone --depth=1 https://github.com/estkme-group/lpac "$LPAC_DIR"
-  # cmake bawaan distro lama (3.22) tidak cukup, pakai versi terpisah
+  # cmake bawaan distro lama (3.22) tidak cukup (lpac butuh >= 3.23), pakai versi terpisah
   [ -x "$CMAKE_VENV/bin/cmake" ] || { python3 -m venv "$CMAKE_VENV"; "$CMAKE_VENV/bin/pip" install -q cmake; }
   rm -rf "$LPAC_DIR/build"
-  "$CMAKE_VENV/bin/cmake" -S "$LPAC_DIR" -B "$LPAC_DIR/build" -DLPAC_WITH_APDU_MBIM=ON -DLPAC_WITH_APDU_AT=ON
+  # BUILD_TESTING=OFF: test lpac butuh libcriterion yang tidak berguna untuk aplikasi ini
+  "$CMAKE_VENV/bin/cmake" -S "$LPAC_DIR" -B "$LPAC_DIR/build" \
+    -DLPAC_WITH_APDU_MBIM=ON -DLPAC_WITH_APDU_AT=ON -DBUILD_TESTING=OFF
   "$CMAKE_VENV/bin/cmake" --build "$LPAC_DIR/build" -j"$(nproc)"
 fi
 
@@ -102,6 +133,21 @@ else
 fi
 
 PORT="$(sed -n 's/^PORT=//p' "$ENV_FILE" | head -n1)"
+APP_PORT="$(sed -n 's/^AT_PORT=//p' "$ENV_FILE" | head -n1)"
 say "Selesai. Buka http://$(hostname -I 2>/dev/null | awk '{print $1}'):${PORT:-3100}"
-[ -e /dev/ttyUSB1 ] || warn "/dev/ttyUSB1 tidak ada. Cek modem dan AT_PORT di .env"
-[ -e /dev/cdc-wdm0 ] || warn "/dev/cdc-wdm0 tidak ada. Tab eSIM tidak akan muncul"
+
+say "Memeriksa perangkat modem"
+if [ -e "${APP_PORT:-/dev/ttyUSB1}" ]; then
+  echo "port AT ${APP_PORT:-/dev/ttyUSB1} OK"
+else
+  warn "port AT ${APP_PORT:-/dev/ttyUSB1} tidak ada. Cek kabel/modem, lalu:"
+  warn "  dmesg | grep -iE 'option|ttyUSB'    # apakah driver membuat port serial"
+  warn "  ls /dev/ttyUSB*                    # daftar port yang ada"
+  warn "  sesuaikan AT_PORT di $ENV_FILE bila nomornya berbeda (mis. /dev/ttyUSB2)"
+fi
+if [ -e /dev/cdc-wdm0 ]; then
+  echo "/dev/cdc-wdm0 OK (eSIM siap)"
+  pgrep -f mbim-proxy >/dev/null || warn "mbim-proxy belum jalan. Umumnya otomatis saat ModemManager aktif; cek: systemctl status ModemManager"
+else
+  warn "/dev/cdc-wdm0 tidak ada. Tab eSIM tidak akan muncul — modem kemungkinan belum dalam mode MBIM."
+fi
