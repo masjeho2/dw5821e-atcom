@@ -2,6 +2,20 @@
 
 Web-based AT command terminal for **Dell DW5821e** (Qualcomm Snapdragon X20 LTE) modems.
 
+## Preview
+
+**Terminal** — free AT input + quick chips
+![Terminal tab](doc/image3.png)
+
+**Presets** — grouped AT shortcuts (band lock, carrier aggregation, CA, GPS, …)
+![Presets tab](doc/image2.png)
+
+**Inbox** — SMS read / send / delete
+![Inbox tab](doc/image4.png)
+
+**eSIM** — profile list / switch / add (QR or manual)
+![eSIM tab](doc/image1.png)
+
 ## Features
 
 - AT terminal with quick chips + history
