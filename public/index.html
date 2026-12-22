@@ -2,9 +2,10 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#070b12">
   <title>AT Terminal — DW5821e</title>
-  <link rel="stylesheet" href="/css/style.css?v=3">
+  <link rel="stylesheet" href="/css/style.css?v=5">
 </head>
 <body>
   <div class="app">
@@ -18,10 +19,14 @@
         </div>
       </div>
       <div class="top-actions">
-        <select id="port-select" onchange="switchPort(this.value)">
-          <option value="/dev/ttyUSB0">/dev/ttyUSB0</option>
-          <option value="/dev/ttyUSB1" selected>/dev/ttyUSB1</option>
-        </select>
+        <div class="port-control">
+          <span class="port-label">Port</span>
+          <span id="port-dot" class="port-dot"></span>
+          <select id="port-select" onchange="switchPort(this.value)" aria-label="AT port">
+            <option value="/dev/ttyUSB0">/dev/ttyUSB0</option>
+            <option value="/dev/ttyUSB1" selected>/dev/ttyUSB1</option>
+          </select>
+        </div>
         <span id="port-status" class="badge badge-red">CHECKING</span>
         <button class="btn btn-ghost" onclick="doLogout()">Logout</button>
       </div>
@@ -149,12 +154,12 @@
         </div>
 
         <!-- DETAILED PRESET EXECUTION LOG -->
-        <div class="card span-2" style="margin-top:12px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-            <h3 style="margin:0;">📋 Preset Execution Log (Detailed)</h3>
+        <div class="card span-2" style="margin-top:14px;">
+          <div class="card-head" style="margin-bottom:10px;">
+            <h3>📋 Preset Execution Log (Detailed)</h3>
             <button class="btn btn-sm btn-ghost" onclick="clearPresetLog()">Clear Log</button>
           </div>
-          <div id="preset-log-content" class="preset-log" style="min-height:160px; max-height:280px;"></div>
+          <div id="preset-log-content" class="preset-log" style="min-height:160px;"></div>
         </div>
       </section>
 
@@ -294,17 +299,18 @@
             <button class="btn btn-sm btn-ghost" onclick="Esim.load()">Refresh</button>
           </div>
           <p class="hint warn">Pindah profil memutus internet modem sementara. Jangan cabut modem selama proses apa pun.</p>
-          <div id="esim-status" class="status-text">Mendeteksi kartu...</div>
+          <div id="esim-status" class="status-text form-status">Mendeteksi kartu...</div>
           <div id="esim-list" class="inbox-list"></div>
-          <div id="esim-log" class="step-log" style="white-space:pre-wrap;">Belum ada aktivitas.</div>
+          <div id="esim-log">Belum ada aktivitas.</div>
         </div>
 
         <div class="card" style="margin-top:14px;">
           <h3>➕ Tambah Profil</h3>
           <div class="sms-compose">
             <label class="hint" for="esim-qr">Upload gambar QR:</label>
-            <input id="esim-qr" type="file" accept="image/*" />
-            <div id="esim-qr-status" class="inbox-time"></div>
+            <input id="esim-qr" class="file-hidden" type="file" accept="image/*" />
+            <label for="esim-qr" class="file-btn" id="esim-qr-btn">📷 Pilih gambar QR</label>
+            <div id="esim-qr-status" class="form-status"></div>
             <input id="esim-code" type="text" placeholder="Kode aktivasi: LPA:1$smdp.contoh.com$KODE" autocomplete="off" />
             <div class="hint">Atau isi manual (kosongkan kolom kode aktivasi):</div>
             <input id="esim-smdp" type="text" placeholder="Alamat SM-DP+" autocomplete="off" />
@@ -328,10 +334,10 @@
   <script src="/js/api.js"></script>
   <script src="/js/terminal.js"></script>
   <script src="/js/imei.js"></script>
-  <script src="/js/presets.js?v=1784534595"></script>
-  <script src="/js/inbox.js"></script>
+  <script src="/js/presets.js"></script>
+  <script src="/js/inbox.js?v=6"></script>
   <script src="/js/vendor/jsQR.js"></script>
-  <script src="/js/esim.js?v=3"></script>
-  <script src="/js/app.js"></script>
+  <script src="/js/esim.js?v=6"></script>
+  <script src="/js/app.js?v=6"></script>
 </body>
 </html>

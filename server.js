@@ -88,7 +88,7 @@ function getTokenFromReq(req) {
 
 function authMiddleware(req, res, next) {
   // Skip auth for login assets and login API
-  const publicPaths = ['/login.html', '/api/login', '/css/login.css'];
+  const publicPaths = ['/login.html', '/api/login', '/css/login.css', '/css/style.css'];
   if (publicPaths.includes(req.path) || req.path.startsWith('/js/login')) {
     return next();
   }

@@ -5,14 +5,8 @@ const Imei = (() => {
   function setStatus(msg, type = 'info') {
     const el = document.getElementById('imei-status');
     if (!el) return;
-    const colors = {
-      info: 'var(--muted)',
-      ok: 'var(--green)',
-      err: 'var(--red)',
-      warn: 'var(--yellow)'
-    };
-    el.style.color = colors[type] || colors.info;
     el.textContent = msg;
+    el.className = 'status-text form-status' + (type === 'info' ? '' : ' ' + type);
   }
 
   function logStep(msg, type = 'info') {

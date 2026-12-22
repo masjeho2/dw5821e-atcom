@@ -39,7 +39,7 @@ const Esim = (() => {
       btn.onclick = () => switchTo(p);
 
       const actions = document.createElement('div');
-      actions.className = 'btn-grid';
+      actions.className = 'actions';
       actions.append(btn);
       if (!p.enabled) {
         const del = document.createElement('button');
@@ -92,6 +92,13 @@ const Esim = (() => {
     document.querySelectorAll('#esim-list button, #esim-add-btn').forEach((b) => (b.disabled = true));
   }
 
+  function qrStatus(msg, type = 'info') {
+    const el = $('esim-qr-status');
+    if (!el) return;
+    el.textContent = msg || '';
+    el.className = 'form-status' + (type === 'info' ? '' : ' ' + type);
+  }
+
   async function run(url, body) {
     lock();
     $('esim-status').textContent = 'Memulai...';
@@ -124,19 +131,23 @@ const Esim = (() => {
       matchingId: val('esim-mid'),
       confirmationCode: val('esim-cc')
     };
-    if (!body.code && !body.smdp) return alert('Upload QR, tempel kode aktivasi, atau isi alamat SM-DP+');
+    if (!body.code && !body.smdp) {
+      alert('Upload QR, tempel kode aktivasi, atau isi alamat SM-DP+');
+      return;
+    }
     if (!confirm('Unduh dan pasang profil ini?')) return;
     if (await run('/api/esim/add', body)) {
-      ['esim-code', 'esim-smdp', 'esim-mid', 'esim-cc', 'esim-qr'].forEach((id) => ($(id).value = ''));
-      $('esim-qr-status').textContent = '';
+      ['esim-code', 'esim-smdp', 'esim-mid', 'esim-cc'].forEach((id) => ($(id).value = ''));
+      const file = $('esim-qr');
+      if (file) file.value = '';
+      qrStatus('Profil ditambahkan — cek daftar di atas.', 'ok');
     }
   }
 
   // QR dibaca di browser, gambarnya tidak dikirim ke server
   async function readQr(file) {
-    const status = $('esim-qr-status');
     $('esim-code').value = '';
-    status.textContent = 'Membaca QR...';
+    qrStatus('Membaca QR...', 'info');
     try {
       const img = await createImageBitmap(file);
       let found = null;
@@ -154,14 +165,14 @@ const Esim = (() => {
         found = jsQR(data.data, data.width, data.height);
         if (found) break;
       }
-      if (!found) status.textContent = 'QR tidak terbaca. Potong gambar di sekitar QR atau isi manual.';
-      else if (!/^(LPA:)?1\$/i.test(found.data)) status.textContent = 'QR terbaca, tapi bukan kode eSIM.';
+      if (!found) qrStatus('QR tidak terbaca. Potong gambar di sekitar QR atau isi manual.', 'err');
+      else if (!/^(LPA:)?1\$/i.test(found.data)) qrStatus('QR terbaca, tapi bukan kode eSIM.', 'err');
       else {
         $('esim-code').value = found.data;
-        status.textContent = 'QR terbaca. Klik "Unduh Profil".';
+        qrStatus('QR terbaca. Klik "Unduh Profil".', 'ok');
       }
     } catch (err) {
-      status.textContent = `Gambar tidak bisa dibuka: ${err.message}`;
+      qrStatus(`Gambar tidak bisa dibuka: ${err.message}`, 'err');
     }
   }
 

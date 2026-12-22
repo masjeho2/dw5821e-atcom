@@ -14,14 +14,8 @@ const Inbox = (() => {
   function setStatus(msg, type = 'info') {
     const { status } = els();
     if (!status) return;
-    const colors = {
-      info: 'var(--muted)',
-      ok: 'var(--green)',
-      err: 'var(--red)',
-      warn: 'var(--yellow)'
-    };
-    status.style.color = colors[type] || colors.info;
     status.textContent = msg;
+    status.className = 'form-status' + (type === 'info' ? '' : ' ' + type);
   }
 
   function escapeHtml(s) {
